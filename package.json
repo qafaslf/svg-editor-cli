@@ -1,0 +1,9 @@
+{
+  "name": "svg-editor-cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "cli": "tsx src/main.ts", "build": "tsc", "start": "node dist/main.js" },
+  "dependencies": { "@xmldom/xmldom": "^0.8.10" },
+  "devDependencies": { "tsx": "^4.19.2", "typescript": "^5.7.2" }
+}
