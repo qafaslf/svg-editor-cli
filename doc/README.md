@@ -1,5 +1,7 @@
 # SVG 编辑器 CLI：架构与过程记录
 
+Git 仓库：<https://github.com/qafaslf/svg-editor-cli>
+
 ## 架构方案
 
 ### 模块划分
