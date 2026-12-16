@@ -34,6 +34,15 @@ export abstract class Shape {
   abstract position(): string;
   abstract summary(): string;
 
+  protected updateGeometry(values: Record<string, number>): void {
+    for (const value of Object.values(values)) {
+      if (!Number.isFinite(value)) throw new Error('geometry update exceeds finite numeric range');
+    }
+    for (const [key, value] of Object.entries(values)) {
+      this.attributes[key] = String(value);
+    }
+  }
+
   set(attr: string, value: string): void {
     const allowed = [...this.geometry(), 'fill', 'stroke', 'stroke-width'];
     if (!allowed.includes(attr)) throw new Error(`unknown attribute: ${attr}`);

@@ -223,3 +223,21 @@ test('invalid numeric attribute values fail without entering the undo stack', ()
   assert.match(output, /rect#r1 undone/);
   assert.doesNotMatch(output, /├── rect#r1/);
 });
+
+test('overflowing geometry changes roll back and preserve prior history', () => {
+  const output = runCli([
+    'init',
+    'create rect r1 0 0 10 10',
+    'move r1 1e308 0',
+    'move r1 1e308 0',
+    'show r1',
+    'undo',
+    'show r1',
+    '',
+  ].join('\n'));
+
+  assert.match(output, /error: geometry update exceeds finite numeric range/);
+  assert.match(output, /x=1e\+308/);
+  assert.match(output, /move r1 undone/);
+  assert.match(output, /x=0 y=0/);
+});

@@ -13,14 +13,17 @@ export class Text extends Shape {
   geometry(): string[] { return ["x", "y"]; }
 
   move(dx: number, dy: number): void {
-    this.attributes.x = String(Number(this.attributes.x ?? 0) + dx);
-    this.attributes.y = String(Number(this.attributes.y ?? 0) + dy);
+    this.updateGeometry({
+      x: Number(this.attributes.x ?? 0) + dx,
+      y: Number(this.attributes.y ?? 0) + dy,
+    });
   }
 
   scale(factor: number): void {
-    for (const key of this.geometry()) {
-      this.attributes[key] = String(Number(this.attributes[key] ?? 0) * factor);
-    }
+    const values = Object.fromEntries(this.geometry().map(key => [
+      key, Number(this.attributes[key] ?? 0) * factor,
+    ]));
+    this.updateGeometry(values);
   }
 
   set(attr: string, value: string): void {

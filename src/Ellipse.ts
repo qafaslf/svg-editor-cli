@@ -7,14 +7,17 @@ export class Ellipse extends Shape {
   geometry(): string[] { return ["cx", "cy", "rx", "ry"]; }
 
   move(dx: number, dy: number): void {
-    this.attributes.cx = String(Number(this.attributes.cx ?? 0) + dx);
-    this.attributes.cy = String(Number(this.attributes.cy ?? 0) + dy);
+    this.updateGeometry({
+      cx: Number(this.attributes.cx ?? 0) + dx,
+      cy: Number(this.attributes.cy ?? 0) + dy,
+    });
   }
 
   scale(factor: number): void {
-    for (const key of this.geometry()) {
-      this.attributes[key] = String(Number(this.attributes[key] ?? 0) * factor);
-    }
+    const values = Object.fromEntries(this.geometry().map(key => [
+      key, Number(this.attributes[key] ?? 0) * factor,
+    ]));
+    this.updateGeometry(values);
   }
 
   clone(): Ellipse { return new Ellipse(this.id, this.attributes); }

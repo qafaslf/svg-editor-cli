@@ -81,7 +81,7 @@ Factory --> Group
 5. 保存并读回的手工验收第一次得到空树，定位到 XML DOM 遍历依赖了未实现的 `firstElementChild`。改为按 childNodes 过滤元素节点后，层级和图形属性能正确 round-trip。
 6. 同一验收还发现尾部不完整的 `in` 子句会被误读成普通参数；现按命令末尾识别该子句并在缺少容器 id 时报用法错误。
 7. SVG 读写委托给 `SvgDocument`，缺失 id 按标签名补号并警告；未知 SVG 元素跳过，避免把不支持节点伪装成可编辑图形。
-8. 使用 Node.js 与 TypeScript strict 完成构建并进行 CLI 手工回放。后续对照失败原子性要求发现 `canvas` 在第二个参数错误时会先写入宽度，已改为完整校验后一次提交。补充新增 12 项 Node 内置测试，覆盖失败原子性、undo/redo、注释、组合树不变量、Phase 1 示例会话、SVG 重复与缺失 id、XML 转义和读入失败。
+8. 使用 Node.js 与 TypeScript strict 完成构建并进行 CLI 手工回放。后续对照失败原子性要求发现 `canvas` 在第二个参数错误时会先写入宽度，已改为完整校验后一次提交。新增 13 项 Node 内置测试，覆盖失败原子性、undo/redo、注释、组合树不变量、Phase 1 示例会话、溢出回滚、SVG 重复与缺失 id、XML 转义和读入失败。
 
 ## 一致性自查
 
@@ -91,6 +91,6 @@ Factory --> Group
 ## 质量保证手段
 
 - TypeScript strict 构建：`pnpm run build`。
-- 自动回归测试：`pnpm test`，12 项 Node 内置 test runner 检查覆盖 CLI 会话与模型不变量。
+- 自动回归测试：`pnpm test`，13 项 Node 内置 test runner 检查覆盖 CLI 会话与模型不变量。
 - CLI 会话回归覆盖初始化、层级创建、group、undo/redo、失败命令状态保持、SVG 保存与读回、缺失及重复 id、文本和属性 XML 转义、读入失败。
 - 可用 `pnpm run cli` 启动交互式命令行，并通过 `tree` 与 `show` 检查层级和属性。
