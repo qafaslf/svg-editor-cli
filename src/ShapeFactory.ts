@@ -1,17 +1,98 @@
+import { Circle } from './Circle.js';
+import { Ellipse } from './Ellipse.js';
+import { Group } from './Group.js';
+import { Line } from './Line.js';
+import { Rect } from './Rect.js';
 import { Shape, type Attrs } from './Shape.js';
-import { Rect } from './Rect.js'; import { Circle } from './Circle.js'; import { Ellipse } from './Ellipse.js'; import { Line } from './Line.js'; import { Text } from './Text.js'; import { Group } from './Group.js';
+import { Text } from './Text.js';
+
+type ShapeDefinition = {
+  create(id: string, args: string[]): Shape;
+  read(id: string, attrs: Attrs, content: string): Shape;
+};
+
+const required = (type: string, args: string[], count: number): void => {
+  if (args.length !== count) {
+    throw new Error(`usage: create ${type} <id> <parameters>`);
+  }
+};
+
+const number = (value: string): string => {
+  const decimalPattern = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+  if (!decimalPattern.test(value.trim()) || !Number.isFinite(Number(value))) {
+    throw new Error(`invalid number: ${value}`);
+  }
+  return value;
+};
+
 export class ShapeFactory {
-  static create(type:string,id:string,args:string[]):Shape{
-    const need=(n:number)=>{if(args.length<n)throw new Error(`not enough parameters for ${type}`);};
-    const num=(v:string)=>{if(!Number.isFinite(Number(v)))throw new Error(`invalid number: ${v}`);return v;};
-    switch(type){
-      case 'rect':need(4);return new Rect(id,{x:num(args[0]),y:num(args[1]),width:num(args[2]),height:num(args[3]),...(args[4]?{fill:args[4]}:{})});
-      case 'circle':need(3);return new Circle(id,{cx:num(args[0]),cy:num(args[1]),r:num(args[2]),...(args[3]?{fill:args[3]}:{})});
-      case 'ellipse':need(4);return new Ellipse(id,{cx:num(args[0]),cy:num(args[1]),rx:num(args[2]),ry:num(args[3]),...(args[4]?{fill:args[4]}:{})});
-      case 'line':need(4);return new Line(id,{x1:num(args[0]),y1:num(args[1]),x2:num(args[2]),y2:num(args[3]),...(args[4]?{stroke:args[4]}:{})});
-      case 'text':need(3);return new Text(id,{x:num(args[0]),y:num(args[1])},args.slice(2).join(' '));
-      case 'g':return new Group(id);
-      default:throw new Error(`unknown shape type: ${type} (is the plugin loaded?)`);
-    }
+  private static readonly definitions = new Map<string, ShapeDefinition>([
+    ['rect', {
+      create: (id, args) => {
+        if (args.length !== 4 && args.length !== 5) required('rect', args, 4);
+        return new Rect(id, {
+          x: number(args[0]), y: number(args[1]),
+          width: number(args[2]), height: number(args[3]),
+          ...(args[4] ? { fill: args[4] } : {}),
+        });
+      },
+      read: (id, attrs) => new Rect(id, attrs),
+    }],
+    ['circle', {
+      create: (id, args) => {
+        if (args.length !== 3 && args.length !== 4) required('circle', args, 3);
+        return new Circle(id, {
+          cx: number(args[0]), cy: number(args[1]), r: number(args[2]),
+          ...(args[3] ? { fill: args[3] } : {}),
+        });
+      },
+      read: (id, attrs) => new Circle(id, attrs),
+    }],
+    ['ellipse', {
+      create: (id, args) => {
+        if (args.length !== 4 && args.length !== 5) required('ellipse', args, 4);
+        return new Ellipse(id, {
+          cx: number(args[0]), cy: number(args[1]),
+          rx: number(args[2]), ry: number(args[3]),
+          ...(args[4] ? { fill: args[4] } : {}),
+        });
+      },
+      read: (id, attrs) => new Ellipse(id, attrs),
+    }],
+    ['line', {
+      create: (id, args) => {
+        if (args.length !== 4 && args.length !== 5) required('line', args, 4);
+        return new Line(id, {
+          x1: number(args[0]), y1: number(args[1]),
+          x2: number(args[2]), y2: number(args[3]),
+          ...(args[4] ? { stroke: args[4] } : {}),
+        });
+      },
+      read: (id, attrs) => new Line(id, attrs),
+    }],
+    ['text', {
+      create: (id, args) => {
+        if (args.length < 3) required('text', args, 3);
+        return new Text(id, { x: number(args[0]), y: number(args[1]) }, args.slice(2).join(' '));
+      },
+      read: (id, attrs, content) => new Text(id, attrs, content),
+    }],
+    ['g', {
+      create: (id, args) => {
+        required('g', args, 0);
+        return new Group(id);
+      },
+      read: (id, attrs) => new Group(id, attrs),
+    }],
+  ]);
+
+  static create(type: string, id: string, args: string[]): Shape {
+    const definition = this.definitions.get(type);
+    if (!definition) throw new Error(`unknown shape type: ${type} (is the plugin loaded?)`);
+    return definition.create(id, args);
+  }
+
+  static fromSvg(type: string, id: string, attrs: Attrs, content: string): Shape | undefined {
+    return this.definitions.get(type)?.read(id, attrs, content);
   }
 }
