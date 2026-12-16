@@ -12,7 +12,7 @@ Git 仓库：<https://github.com/qafaslf/svg-editor-cli>
 | 图形模型 | `src/Shape.ts`、`src/Rect.ts`、`src/Circle.ts`、`src/Ellipse.ts`、`src/Line.ts`、`src/Text.ts`、`src/Group.ts` | 封装图形属性及移动、缩放、属性修改、摘要显示；Group 递归管理子图形。 |
 | 图形创建 | `src/ShapeFactory.ts` | 根据类型名创建六种内置图形。类型名分派集中在此，未来可以改成注册表。 |
 | 文档与 SVG IO | `src/SvgDocument.ts` | 管理根节点、尺寸、id 查找、树遍历、SVG 解析和序列化。 |
-| 命令与历史 | `src/Command.ts` | Command 接口、快照命令和 undo/redo 历史；单次编辑整体作为一个事务。 |
+| 命令抽象与历史 | `src/Command.ts`、`src/SnapshotCommand.ts`、`src/CommandHistory.ts` | Command 接口、快照事务和 undo/redo 历史；每条编辑命令作为一个可撤销事务。 |
 
 ```plantuml
 @startuml
@@ -20,7 +20,7 @@ package "CLI / Application" {
   [main.ts] as CLI
 }
 package "Command History" {
-  [Command.ts] as Commands
+  [Command.ts / SnapshotCommand.ts / CommandHistory.ts] as Commands
 }
 package "Document / SVG IO" {
   [SvgDocument.ts] as Document
@@ -52,7 +52,7 @@ Factory --> Group
 - **Composite**：`Group` 与叶子图形继承 `Shape`，统一提供 `move`、`scale` 和 `set`。组操作递归传递到后代。
 - **Factory**：`ShapeFactory` 集中创建内置形状，避免 CLI 直接实例化模型类。
 
-命令词的解析目前集中在 CLI 的 `run` 函数中，图形类型分派集中在 `ShapeFactory`。它们是本阶段明确允许的两处按名字分派点。后续可以将 CLI 条件分支替换为命令注册表，并保持 Command 对象接口不变。
+命令词的解析目前集中在 CLI 的 `run` 函数中，图形类型分派集中在 `ShapeFactory`。它们是本阶段明确允许的两处按名字分派点。后续可以将 CLI 条件分支替换为命令注册表，并保持 Command 对象接口不变。图形 id、属性和父容器关系由 `Shape` 封装；`Group` 只通过受控的 `add` / `remove` 操作维护子项关系。
 
 ### 依赖方向规则
 
@@ -81,16 +81,16 @@ Factory --> Group
 5. 保存并读回的手工验收第一次得到空树，定位到 XML DOM 遍历依赖了未实现的 `firstElementChild`。改为按 childNodes 过滤元素节点后，层级和图形属性能正确 round-trip。
 6. 同一验收还发现尾部不完整的 `in` 子句会被误读成普通参数；现按命令末尾识别该子句并在缺少容器 id 时报用法错误。
 7. SVG 读写委托给 `SvgDocument`，缺失 id 按标签名补号并警告；未知 SVG 元素跳过，避免把不支持节点伪装成可编辑图形。
-8. 使用 Codex 提供的 Node.js 24.22.3、pnpm 11.25.0 和 TypeScript 5.9.3 完成严格类型检查与构建；手工会话验证 init/create/in、容器 move、undo、group、错误输入、SVG 保存再读回。项目可用 `pnpm run build` 生成 `dist/`，用 `pnpm run cli` 启动。
+8. 使用 Node.js 与 TypeScript strict 完成构建并进行 CLI 手工回放。后续对照失败原子性要求发现 `canvas` 在第二个参数错误时会先写入宽度，已改为完整校验后一次提交。补充新增 12 项 Node 内置测试，覆盖失败原子性、undo/redo、注释、组合树不变量、Phase 1 示例会话、SVG 重复与缺失 id、XML 转义和读入失败。
 
 ## 一致性自查
 
 1. **模块划分**：实际目录与方案一致，模型按类拆分到独立文件；应用命令编排集中在 `src/main.ts`，已在方案中注明为当前架构层集中点。
-2. **依赖方向**：抽样检查模型类只依赖 `Shape`，文档层依赖形状实现，工厂依赖形状实现，CLI 位于最外层。未发现模型对 CLI、文件 IO 的反向依赖。
+2. **依赖方向**：抽样检查模型类只依赖 `Shape` 抽象，文档层依赖工厂与模型，工厂依赖具体 Shape 实现，CLI 位于最外层。未发现模型对 CLI、文件 IO 的反向依赖。命令接口、快照命令与历史分别位于独立文件。
 
 ## 质量保证手段
 
-- TypeScript strict 编译（`npm run build`）。
-- CLI 手工验收：初始化、层级创建、group/addto/ungroup、move/scale/set、undo/redo 分支、SVG 保存再读回、缺失 id 警告和错误输入状态不变。
-- 用浏览器打开保存的 SVG 检查渲染结果；在终端用 `tree` 与 `show` 检查层级和属性。
-- 已使用 Codex 提供的 Node.js 24.22.3、pnpm 11.25.0 和 TypeScript 5.9.3 完成严格类型检查与构建；手工会话验证了 init/create/in、容器 move、undo、tree 和 save。项目可用 `pnpm run build` 生成 `dist/`，用 `pnpm run cli` 启动。
+- TypeScript strict 构建：`pnpm run build`。
+- 自动回归测试：`pnpm test`，12 项 Node 内置 test runner 检查覆盖 CLI 会话与模型不变量。
+- CLI 会话回归覆盖初始化、层级创建、group、undo/redo、失败命令状态保持、SVG 保存与读回、缺失及重复 id、文本和属性 XML 转义、读入失败。
+- 可用 `pnpm run cli` 启动交互式命令行，并通过 `tree` 与 `show` 检查层级和属性。
