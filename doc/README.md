@@ -93,4 +93,4 @@ Factory --> Group
 - TypeScript strict 构建：`pnpm run build`。
 - 自动回归测试：`pnpm test`，13 项 Node 内置 test runner 检查覆盖 CLI 会话与模型不变量。
 - CLI 会话回归覆盖初始化、层级创建、group、undo/redo、失败命令状态保持、SVG 保存与读回、缺失及重复 id、文本和属性 XML 转义、读入失败。
-- 可用 `pnpm run cli` 启动交互式命令行，并通过 `tree` 与 `show` 检查层级和属性。
+- 构建后可用 `pnpm run start` 启动交互式命令行；开发时也可用 `pnpm run cli` 直接运行 TypeScript 源码，并通过 `tree` 与 `show` 检查层级和属性。

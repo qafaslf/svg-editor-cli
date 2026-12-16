@@ -10,7 +10,7 @@ Lab1 个人项目，使用 TypeScript 实现基于命令行的 SVG 编辑器，�
 ```bash
 pnpm install
 pnpm run build
-pnpm run cli
+pnpm run start
 ```
 
 ## 测试
